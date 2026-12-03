@@ -607,8 +607,19 @@
     return out;
   }
 
+  // Every hint lands in the word line at the top of the card. On a phone the
+  // Hint button sits below the fold, so bring the clue into view when it's
+  // off screen (keyboard focus stays on the button).
+  function revealClue() {
+    const line = $('wordLine');
+    const r = line.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= innerHeight) return;
+    line.closest('.card').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+
   function showMoveHint() {
     if (busy || tutorialMode || game.won) return;
+    revealClue();
     const w = builtWord();
     if (w && checkKey(w) !== lastCheck) { checkMove(w); return; }
     if (w && hintLevel === 0) return; // this move is already checked; clear the word to use the ladder
