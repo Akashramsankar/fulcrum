@@ -302,3 +302,35 @@ header h1{white-space:nowrap;}
   .brand-mark{width:34px; height:34px; font-size:1.2rem;}
   header h1{font-size:1.18rem;}
 }
+
+/* ---------- Links between the games ----------
+   js/workshop-games.js dresses each link to another game with its icon tile
+   (the same drawing as its app icon) and today's status: a ✓ once solved,
+   otherwise today's puzzle number. */
+.wk-tile{display:block; flex:none; box-sizing:border-box; overflow:hidden; padding:0!important; background:var(--m)!important;
+  border:2px solid var(--k-ink)!important; border-radius:10px;}
+a .wk-tile svg{display:block!important; width:100%!important; height:100%!important; stroke:none!important; fill:none;}
+.wk-st{display:inline-flex; align-items:center; justify-content:center; font-family:var(--font-label); font-weight:700; font-size:.62rem;
+  letter-spacing:.03em; line-height:1; color:var(--ink-muted); white-space:nowrap;}
+.wk-st.done{color:var(--on-game); background:var(--m); border:1.5px solid var(--k-ink); border-radius:999px; padding:2px 7px;
+  font-family:var(--font-display); font-size:.72rem; font-weight:800;}
+
+/* Today page, "More from the workshop": five small cards in the row the letter marks used */
+.more-row{gap:6px;}
+.more-game.wk-card{gap:5px; padding:8px 1px 7px; background:var(--card); border:2px solid var(--rule); border-radius:12px;
+  box-shadow:2px 2px 0 var(--shadow-c); transition:transform .08s ease, box-shadow .08s ease;}
+.more-game.wk-card:active{transform:translate(2px,2px); box-shadow:none;}
+.more-game.wk-card:active .more-mark{transform:none; box-shadow:none;}
+.more-game.wk-card .more-mark{width:min(40px, 100%); height:auto; aspect-ratio:1; border-radius:10px; box-shadow:none;}
+.more-game.wk-card .wk-name{max-width:100%; font-size:clamp(.62rem, 3vw, .76rem); font-weight:800; letter-spacing:-.01em; white-space:nowrap;}
+.more-game.wk-card .wk-st{min-height:18px;}
+
+/* More games sheet */
+.game-card .wk-tile.game-card-mark{border-radius:12px;}
+.game-card-title .wk-st{margin-left:8px; vertical-align:2px;}
+
+/* Win screen */
+.win-game-link.wk-link{gap:7px; padding:5px 12px 5px 5px!important; justify-content:flex-start;}
+.wk-link .wk-mini{width:26px; height:26px; border-radius:8px; border-width:1.5px!important;}
+.wk-link .wk-name{font-weight:800;}
+.wk-link .wk-st.done{padding:1px 6px; font-size:.66rem;}
