@@ -56,6 +56,10 @@
   transform:translateY(-2px); box-shadow:0 4px 0 var(--k-ink);}
 .tile.sel .tr{color:var(--on-game);}
 .tile.spent{background:transparent; border:2px dashed var(--rule-faint); box-shadow:none;}
+/* A spent tile shows only its empty slot. The tier colours above outrank
+   styles.css's .tile.spent, so a spent vowel kept its letter and "1". */
+.tile.spent[data-tier]{color:transparent;}
+.tile.spent[data-tier] .tr{opacity:0;}
 .tile.bad{background:#F2603F; border-color:var(--k-ink); color:var(--k-ink);}
 .tile.hint-lane{border-color:var(--rule); box-shadow:0 2px 0 var(--shadow-c), 0 0 0 4px #FFC83D; animation:none;}
 .tiers{color:var(--ink); font-family:var(--font-label);}
