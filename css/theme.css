@@ -1,0 +1,90 @@
+/* Fulcrum on the workshop kit: its two colours, then the beam, rack and arms.
+   Loaded after css/workshop.css, which carries everything shared. */
+
+:root{ --game:#B8E04A; --game-tint:#E9F6C8; }
+
+.stats{grid-template-columns:repeat(3,1fr);}
+.scene{height:clamp(180px, 26vh, 250px);}
+.hero-teaser{width:100px; height:auto;}
+.hero-facts{font-size:.9rem;}
+
+/* Word card */
+.word-line{font-family:var(--font-display); font-weight:800; letter-spacing:.04em;}
+.word-line .ph, .word-line .msg{font-family:var(--font-ui);}
+.preview{border-top:2px solid var(--rule);}
+.pv b{font-family:var(--font-display);}
+.pv span{color:var(--ink);}
+.pv.proj b{color:var(--ink);}
+.pv.proj.good b{color:#2F9E5E;}
+
+/* Beam: paper anchors, game-coloured word blocks, ink bar on a game-coloured pivot */
+.scene::after{height:2.5px; background:var(--rule);}
+.beam{height:12px;}
+.beam .bar{background:var(--ink); border-radius:6px;}
+.beam.ghost .bar{border:2px dashed var(--ink); opacity:.55;}
+.ticks span{color:var(--ink-muted); font-weight:800;}
+.ticks span.on{color:var(--ink);}
+.blk{background:var(--game); color:var(--on-game); border:2px solid var(--k-ink); border-radius:6px;}
+.blk span{font-weight:800;}
+.blk.anchor{background:var(--card); color:var(--ink); border:2.5px solid var(--rule); box-shadow:2px 2px 0 var(--shadow-c);}
+.blk.ghost{background:transparent; border:2px dashed var(--ink); color:var(--ink);}
+.blk.won{background:#3DBE74; border-color:var(--k-ink); color:var(--k-ink);}
+.blk.won.anchor{background:var(--card); color:var(--ink); border-color:var(--rule);}
+.fulcrum path{fill:var(--game); stroke:var(--rule); stroke-width:2.5;}
+.fulcrum.lit path{fill:#3DBE74; stroke:var(--rule); filter:none;}
+.scene.won .beam:not(.ghost) .bar{background:var(--ink);}
+
+.gauge{color:var(--ink);}
+.gauge .track{height:10px; background:var(--card); border:2px solid var(--rule); border-radius:6px;}
+.gauge .band{background:var(--game); border:2px solid var(--k-ink); border-radius:3px; top:-5px; bottom:-5px;}
+.gauge .mark{width:16px; height:16px; background:var(--ink); border:none;}
+.gauge .mark.ghost{border:2px dashed var(--ink);}
+.gauge.ok .mark:not(.ghost){background:#3DBE74; border:2px solid var(--k-ink);}
+
+.stuck{border:2px dashed var(--bad); border-radius:12px; font-weight:700;}
+
+/* Rack */
+.rack{--size:min(52px, calc((100vw - 32px - (var(--cols) - 1) * 8px) / var(--cols))); gap:8px;}
+.tile{border:2px solid var(--rule); border-radius:11px; background:var(--card); color:var(--ink);
+  font-family:var(--font-display); font-weight:800; box-shadow:0 2px 0 var(--shadow-c);}
+.tile:active{transform:translateY(2px); box-shadow:none;}
+.tile .tr{color:var(--ink-muted); font-family:var(--font-ui); font-weight:800;}
+.tile[data-tier="1"]{background:var(--accent-soft); border-color:var(--rule); color:var(--ink);}
+.tile[data-tier="1"] .tr{color:var(--ink-muted); opacity:1;}
+.tile[data-tier="5"] .tr{color:var(--ink);}
+.tile.sel, .rack.ok .tile.sel{background:var(--game); border-color:var(--k-ink); color:var(--on-game);
+  transform:translateY(-2px); box-shadow:0 4px 0 var(--k-ink);}
+.tile.sel .tr{color:var(--on-game);}
+.tile.spent{background:transparent; border:2px dashed var(--rule-faint); box-shadow:none;}
+.tile.bad{background:#F2603F; border-color:var(--k-ink); color:var(--k-ink);}
+.tile.hint-lane{border-color:var(--rule); box-shadow:0 2px 0 var(--shadow-c), 0 0 0 4px #FFC83D; animation:none;}
+.tiers{color:var(--ink); font-family:var(--font-label);}
+.tiers i{background:var(--card); border:1.5px solid var(--rule); color:var(--ink); font-family:var(--font-ui);}
+.tiers span:last-child i{color:var(--ink); border-color:var(--rule);}
+
+/* Place left / Place right: one tap places the word */
+.arms{gap:12px;}
+.arm{height:54px; border:2.5px solid var(--rule); border-radius:999px; background:var(--card); color:var(--ink);
+  font-family:var(--font-display); font-weight:800; font-size:1.05rem; gap:6px; padding:0 10px;
+  box-shadow:4px 4px 0 var(--shadow-c); transition:transform .08s ease, box-shadow .08s ease, opacity .15s;}
+.arm:hover:not(:disabled){border-color:var(--rule); background:var(--card);}
+.arm:active:not(:disabled){transform:translate(4px,4px); box-shadow:none;}
+.arm svg{stroke-width:2.6; width:18px; height:18px;}
+.arm .al{white-space:nowrap;}
+.arm{position:relative;}
+/* Where that side would leave the beam: a tag clipped to the button's top edge */
+.arm small{position:absolute; top:-11px; right:16px; padding:1px 8px; white-space:nowrap; border:2px solid var(--rule); border-radius:999px;
+  background:var(--card); color:var(--ink); font-family:var(--font-ui); font-size:.78rem; font-weight:800; line-height:1.3;}
+#armR small{right:auto; left:16px;}
+.arm .good{color:#2F9E5E;}
+.arm.on, .arm.on:hover:not(:disabled){background:var(--game); color:var(--on-game); border-color:var(--k-ink);}
+.arm.on small{background:var(--card); color:var(--ink);}
+.arm:disabled{opacity:.45;}
+.arm.hint-lane{border-color:var(--rule); box-shadow:4px 4px 0 var(--shadow-c), 0 0 0 4px #FFC83D;}
+@media (max-width:370px){ .arm{font-size:.95rem;} }
+
+/* How-to-play demos borrow the board pieces */
+.demo .tile{box-shadow:none; border-width:1.5px;}
+.demo-arms span{border:2px solid var(--rule); color:var(--ink); font-weight:800;}
+.demo-arms span.on{background:var(--game); color:var(--on-game); border-color:var(--k-ink);}
+.trail span, .trail span.l, .trail span.r{background:var(--card); color:var(--ink)!important; border-color:var(--rule)!important; font-weight:800;}
