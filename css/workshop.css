@@ -274,3 +274,31 @@ button.day:active{transform:translate(2px,2px); box-shadow:none;}
 .ngb-link{color:var(--ink)!important; font-weight:600;}
 .ngb-link svg{color:var(--ink)!important;}
 .ngb-tag{background:var(--game)!important; color:var(--on-game)!important; border:1.5px solid var(--k-ink); font-family:var(--font-label);}
+
+/* ---------- Phones ----------
+   Below ~380px the header rows didn't fit: the game name ran under the Today
+   buttons, the board header pushed ? off-screen and squeezed the puzzle number
+   to a sliver, and the difficulty spilled out of the hero. Names scale with the
+   screen, rows tighten, the hero's meta row wraps, and the board header drops
+   the number (it's on the Today page and in the archive). */
+.brand{min-width:0;}
+.brand-name{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(1.2rem, 6.2vw, 1.65rem);}
+.hero-meta{flex-wrap:wrap; row-gap:8px;}
+header h1{white-space:nowrap;}
+@media (max-width:380px){
+  .today-page{padding-left:16px; padding-right:16px; gap:16px;}
+  .today-tools{gap:6px;}
+  .today-tools .k-ib{width:40px; height:40px;}
+  .today-hero{padding:18px 16px;}
+  .hero-body{gap:14px;}
+  header{gap:8px;}
+  header .k-ib{width:40px; height:40px;}
+  header h1{font-size:1.3rem;}
+  header .sub.meta{display:none;}
+  header .k-timer{height:36px; padding:0 10px; font-size:.95rem;}
+}
+@media (max-width:359px){
+  .hero-body{flex-direction:column; align-items:flex-start;}
+  .brand-mark{width:34px; height:34px; font-size:1.2rem;}
+  header h1{font-size:1.18rem;}
+}
