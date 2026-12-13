@@ -263,7 +263,7 @@ button.day:active{transform:translate(2px,2px); box-shadow:none;}
 .day.miss .dd{background:transparent; border:2px dashed var(--ink-faint); color:var(--ink-muted);}
 .day.miss .dd svg{width:14px; height:14px;}
 .day.miss .dt{color:var(--ink-muted);}
-.today-more{display:flex; flex-direction:column; gap:10px; margin-top:auto;}
+.today-more{display:flex; flex-direction:column; gap:10px;}
 .more-row{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px;}
 .more-game{display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--ink); text-decoration:none; font-size:.74rem; font-weight:700; min-width:0;}
 .more-mark{width:46px; height:46px; display:flex; align-items:center; justify-content:center; border:2px solid var(--k-ink); border-radius:12px;
