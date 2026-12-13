@@ -101,7 +101,7 @@
   // result: {golf: score - par} | {medal: 0-3} | {tries: 1-6}, plus label: the game's own word for it.
   function record(id, result) {
     if (!GAMES[id] || !result) return;
-    var c = loadCard();
+    var c = loadCard(), before = card().done;
     if (!c.g[id]) {
       var gr = typeof result.golf === "number" ? GRADE.golf(result.golf)
              : typeof result.medal === "number" ? GRADE.medal(result.medal)
@@ -109,6 +109,8 @@
       c.g[id] = { gr: gr, l: String(result.label || "").slice(0, 24) };
       store(CARD_KEY, c);
     }
+    // the win that makes the board gets its own moment on this win screen
+    if (before < QUALIFY && card().done >= QUALIFY) justQualified = true;
     dress();
     // after the game's own leaderboard post, so the two don't race to load Firebase
     setTimeout(function () { sync().catch(function () { /* retried on the next visit */ }); }, 2500);
@@ -213,45 +215,133 @@
     });
   }
 
-  /* Win screen nudge: how far today's card is from the overall leaderboard. */
-  function nudgeHTML() {
-    var c = card(), done = c.rows.filter(function (r) { return r.done; });
-    var slots = Math.max(QUALIFY, done.length), pips = "";
-    for (var i = 0; i < slots; i++) pips += done[i] ? '<i class="on" style="--m:' + done[i].color + '"></i>' : "<i></i>";
-    var head, sub;
+  /* ---------- Nudges toward more games and the overall leaderboard ---------- */
+  var justQualified = false;
+  // The game this page is (from its address), so "play next" never suggests it.
+  var HERE = (function () { var m = /^\/([^/]+)/.exec(location.pathname); var k = m && m[1].toLowerCase(); return GAMES[k] ? k : ""; })();
+  var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  function nextUp(c) { return c.rows.filter(function (r) { return !r.done && r.id !== HERE; })[0] || null; }
+  function pipsHTML(c) {
+    var done = c.rows.filter(function (r) { return r.done; }), slots = Math.max(QUALIFY, done.length), h = "";
+    for (var i = 0; i < slots; i++) h += done[i] ? '<i class="on" style="--m:' + done[i].color + '"></i>' : "<i></i>";
+    return '<span class="wk-pips" aria-hidden="true">' + h + "</span>";
+  }
+  // Head and line for where today's card stands.
+  function standing(c, where) {
     if (!c.qualified) {
-      head = c.done + " of " + QUALIFY + " today";
-      sub = "Play " + c.need + " more to make today’s overall leaderboard.";
-    } else if (getName()) {
-      head = "You’re on today’s overall leaderboard";
-      sub = c.done + " puzzles · grade " + c.grade + " · " + c.total + " pts" + (c.done < ORDER.length ? ". Each one adds points." : "");
-    } else {
-      head = "You made today’s overall leaderboard";
-      sub = "Add your name to take your spot.";
+      if (!c.done) return ["Play " + QUALIFY + " puzzles today", "Get a report card grade and a spot on the overall leaderboard."];
+      return [c.done + " of " + QUALIFY + " today", "Play " + c.need + " more to make today’s overall leaderboard."];
     }
-    return '<span class="wk-pips" aria-hidden="true">' + pips + '</span><span class="wk-nudge-text"><b>' + head + "</b>" + sub +
-      '</span><span class="wk-nudge-go">Report card<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>';
+    if (where === "win" && justQualified) {
+      return ["You made today’s overall leaderboard! 🎉",
+              getName() ? "Grade " + c.grade + " · " + c.total + " pts" + (c.done < ORDER.length ? ". Every puzzle you add raises it." : ". All six done!") : "Add your name on your report card to take your spot."];
+    }
+    if (!getName()) return ["You made today’s overall leaderboard", "Add your name on your report card to take your spot."];
+    return ["You’re on today’s overall leaderboard",
+            c.done + " puzzles · grade " + c.grade + " · " + c.total + " pts" + (c.done < ORDER.length ? ". Each one adds points." : ". All six done!")];
+  }
+  function statusLink(c, where) {
+    var s = standing(c, where);
+    return '<a class="wk-nudge-main" href="' + HOME + '#report" target="_blank" rel="noopener">' + pipsHTML(c) +
+      '<span class="wk-nudge-text"><b>' + s[0] + "</b>" + s[1] + '</span><span class="wk-nudge-go">Report card' + CHEV + "</span></a>";
+  }
+  // Win screen: where the card stands, plus one tap to the next game to play.
+  function nudgeHTML() {
+    var c = card(), nx = nextUp(c), h = statusLink(c, "win");
+    if (nx) {
+      var more = !c.qualified ? (c.need === 1 ? " · it gets you on the board" : "") : " · up to +" + PTS["A+"] + " pts";
+      h += '<a class="wk-next-btn" href="' + nx.url + '" target="_blank" rel="noopener" style="--m:' + nx.color + '">' +
+        tile(GAMES[nx.id], "wk-mini") + '<span class="wk-next-text"><b>Play next: ' + nx.name + "</b>" + more + "</span>" + CHEV + "</a>";
+    }
+    return h;
+  }
+
+  /* The game's own leaderboard sheet: a card for the overall one, with the
+     player's rank (or how many are on it) once the board has loaded. */
+  var lbBoard = null, lbLoading = false;
+  function lbCardHTML() {
+    var c = card(), n = getName(), mine = -1, rows = lbBoard;
+    if (rows) for (var i = 0; i < rows.length; i++) if (rows[i].pid === pid()) { mine = i; break; }
+    var head, sub;
+    if (c.qualified && n && mine >= 0) {
+      head = "You’re #" + rows[mine].rank + " of " + rows.length + " overall today";
+      sub = c.done + " puzzles · " + c.total + " pts" + (c.done < ORDER.length ? ". Play another to climb." : "");
+    } else if (c.qualified && !n) {
+      head = "You made today’s overall leaderboard"; sub = "Add your name on your report card to take your spot.";
+    } else if (c.qualified) {
+      head = "You’re on today’s overall leaderboard"; sub = c.total + " pts across " + c.done + " puzzles.";
+    } else {
+      head = "Overall leaderboard" + (rows && rows.length ? " · " + rows.length + " player" + (rows.length === 1 ? "" : "s") + " today" : "");
+      sub = c.done ? "You’ve played " + c.done + " of " + QUALIFY + ". Play " + c.need + " more to join." : "Play any " + QUALIFY + " puzzles today to join.";
+    }
+    return pipsHTML(c) + '<span class="wk-nudge-text"><b>' + head + "</b>" + sub + '</span><span class="wk-nudge-go">See it' + CHEV + "</span>";
+  }
+  function dressLeaderboard() {
+    var modal = document.getElementById("lbModal"), you = document.getElementById("lbYou");
+    if (!modal || !you) return;
+    var el = modal.querySelector(".wk-lbcard");
+    if (!el) {
+      el = document.createElement("a");
+      el.className = "wk-nudge wk-lbcard"; el.href = HOME + "#board"; el.target = "_blank"; el.rel = "noopener";
+      you.parentNode.insertBefore(el, you.nextSibling);
+    }
+    el.innerHTML = lbCardHTML();
+  }
+  function onLeaderboardOpen() {
+    dressLeaderboard();
+    if (lbLoading) return;
+    lbLoading = true;
+    fetchBoard().then(function (rows) { lbBoard = rows; dressLeaderboard(); }, function () { /* the card still works without numbers */ })
+      .then(function () { lbLoading = false; });
+  }
+  function watchLeaderboard() {
+    var modal = document.getElementById("lbModal");
+    if (!modal || modal.wkWatched || !window.MutationObserver) return;
+    modal.wkWatched = true;
+    var open = false;
+    new MutationObserver(function () {
+      var now = modal.classList.contains("show");
+      if (now && !open) onLeaderboardOpen();
+      open = now;
+    }).observe(modal, { attributes: true, attributeFilter: ["class"] });
   }
 
   function dress() {
-    // Win screen: the report-card nudge above the links to the other games.
+    // Win screen: the report-card nudge and "play next" above the links to the other games.
     document.querySelectorAll(".win-more-games").forEach(function (box) {
       var el = box.querySelector(".wk-nudge");
       if (!el) {
-        el = document.createElement("a");
-        el.className = "wk-nudge"; el.href = HOME + "#report"; el.target = "_blank"; el.rel = "noopener";
+        el = document.createElement("div");
+        el.className = "wk-nudge wk-win";
         box.insertBefore(el, box.querySelector(".week-card, .win-more-games-row"));
       }
+      el.classList.toggle("wk-hot", justQualified);
       el.innerHTML = nudgeHTML();
     });
+    // Today page: where today's card stands, above "More from the workshop".
+    var tc = card(), nx = nextUp(tc);
+    document.querySelectorAll(".today-more").forEach(function (box) {
+      var el = box.querySelector(".wk-today");
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "wk-nudge wk-today";
+        box.insertBefore(el, box.firstChild);
+      }
+      el.innerHTML = statusLink(tc, "today");
+    });
+    if (document.getElementById("lbModal")) { watchLeaderboard(); dressLeaderboard(); }
     // Today page: one small card per game, in the space the letter marks had.
     document.querySelectorAll("a.more-game").forEach(function (a) {
       var g = find(a.href); if (!g) return;
       var s = state(g);
       a.classList.add("wk-card");
       a.style.setProperty("--m", g.color);
-      a.innerHTML = tile(g, "more-mark") + '<span class="wk-name">' + g.name + "</span>" + badge(s);
-      a.setAttribute("aria-label", label(g, s));
+      // the game to play next for today's card wears "Next" in place of its number
+      var isNext = !!nx && GAMES[nx.id] === g;
+      a.classList.toggle("wk-next", isNext);
+      a.innerHTML = tile(g, "more-mark") + '<span class="wk-name">' + g.name + "</span>" +
+        (isNext ? '<span class="wk-st wk-st-next" aria-hidden="true">Next</span>' : badge(s));
+      a.setAttribute("aria-label", label(g, s) + (isNext ? ", play next" : ""));
     });
     // More games sheet: the icon tile in place of the line icon, status by the title.
     document.querySelectorAll("a.game-card").forEach(function (a) {

@@ -337,12 +337,14 @@ a .wk-tile svg{display:block!important; width:100%!important; height:100%!import
 .wk-link .wk-name{font-weight:800;}
 .wk-link .wk-st.done{padding:1px 6px; font-size:.66rem;}
 
-/* Win screen: the report-card nudge (js/workshop-games.js adds it above the
-   links to the other games). Pips fill with each game played today. */
-.wk-nudge{display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:10px 10px 10px 12px; text-align:left;
-  background:var(--card); border:2px solid var(--rule); border-radius:12px; box-shadow:2px 2px 0 var(--shadow-c);
-  color:var(--ink); text-decoration:none; transition:transform .08s ease, box-shadow .08s ease;}
-.wk-nudge:active{transform:translate(2px,2px); box-shadow:none;}
+/* Report-card nudges (js/workshop-games.js adds them): above the links on the
+   win screen, at the top of "More from the workshop" on the Today page, and in
+   the game's leaderboard sheet. Pips fill with each game played today. */
+.wk-nudge{display:flex; flex-direction:column; gap:8px; margin:0 0 10px; padding:10px 10px 10px 12px; text-align:left;
+  background:var(--card); border:2px solid var(--rule); border-radius:12px; box-shadow:2px 2px 0 var(--shadow-c); color:var(--ink);}
+a.wk-nudge, .wk-nudge-main{display:flex; flex-direction:row; align-items:center; gap:10px; color:var(--ink); text-decoration:none;}
+a.wk-nudge{transition:transform .08s ease, box-shadow .08s ease;}
+a.wk-nudge:active{transform:translate(2px,2px); box-shadow:none;}
 .wk-pips{display:flex; flex-wrap:wrap; gap:4px; flex:none; max-width:64px;}
 .wk-pips i{width:12px; height:12px; box-sizing:border-box; border-radius:50%; border:2px dashed var(--ink-faint);}
 .wk-pips i.on{background:var(--m); border:2px solid var(--k-ink);}
@@ -350,5 +352,27 @@ a .wk-tile svg{display:block!important; width:100%!important; height:100%!import
 .wk-nudge-text b{display:block; color:var(--ink); font-size:.86rem; font-weight:800; letter-spacing:-.01em;}
 .wk-nudge-go{flex:none; display:inline-flex; align-items:center; font-family:var(--font-label); font-weight:700; font-size:.62rem;
   letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;}
-.wk-nudge-go svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round;}
+.wk-nudge svg, .wk-next-btn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; flex:none;}
+/* Win screen: one tap to the next game, in that game's colour */
+.wk-next-btn{display:flex; align-items:center; gap:8px; padding:5px 10px 5px 5px; border:2px solid var(--k-ink); border-radius:999px;
+  background:var(--m); color:var(--on-game); text-decoration:none; font-size:.8rem; line-height:1.2;
+  box-shadow:2px 2px 0 var(--k-ink); transition:transform .08s ease, box-shadow .08s ease;}
+.wk-next-btn:active{transform:translate(2px,2px); box-shadow:none;}
+.wk-next-btn .wk-mini{width:28px; height:28px; border-radius:8px; border-width:1.5px!important; background:var(--k-paper)!important;}
+.wk-next-text{flex:1; min-width:0;}
+.wk-next-text b{font-weight:800; font-size:.9rem;}
+/* The win that makes the board */
+.wk-nudge.wk-hot{border-color:var(--k-ink); background:#FFF0C2; box-shadow:3px 3px 0 var(--k-ink); animation:wk-pop .5s cubic-bezier(.2,1.6,.4,1) both;}
+.wk-nudge.wk-hot, .wk-nudge.wk-hot .wk-nudge-main, .wk-nudge.wk-hot .wk-nudge-text b{color:var(--k-ink);}
+.wk-nudge.wk-hot .wk-nudge-text{color:#4A453D;}
+@keyframes wk-pop{0%{transform:scale(.92);} 100%{transform:none;}}
+@media (prefers-reduced-motion:reduce){ .wk-nudge.wk-hot{animation:none;} }
+/* Today page: sits above the "More from the workshop" label */
+.wk-today{margin:0;}
+/* "Next" on the suggested game's card in the Today row */
+.more-game.wk-card.wk-next{border-color:var(--k-ink); box-shadow:2px 2px 0 var(--k-ink), 0 0 0 3px var(--m);}
+.wk-st.wk-st-next{color:var(--on-game); background:var(--m); border:1.5px solid var(--k-ink); border-radius:999px; padding:2px 7px;
+  font-size:.58rem; text-transform:uppercase; letter-spacing:.06em;}
+/* Leaderboard sheet */
+.wk-lbcard{margin:10px 0 0;}
 @media (max-width:359px){ .wk-nudge-go{font-size:0;} .wk-nudge-go svg{width:20px; height:20px;} }
