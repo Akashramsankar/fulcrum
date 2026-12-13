@@ -904,6 +904,9 @@
     const day = dayNumber();
     if (activeDay !== day || lbEntryFor(day)) return;
     writeJSON(LB_ENTRY_KEY, { day, entry: { s: game.placed.length + game.hints, mv: game.placed.length, h: game.hints, t: Math.round(game.time / 1000), b: net() } });
+    // today's report card grades the same score the leaderboard ranks (hints count)
+    const d = game.placed.length + game.hints - puzzle.par;
+    if (window.WorkshopGames) WorkshopGames.record('fulcrum', { golf: d, label: gradeFor(d)[0] });
   }
   function lbEntryFor(day) {
     const e = readJSON(LB_ENTRY_KEY, null);

@@ -336,3 +336,19 @@ a .wk-tile svg{display:block!important; width:100%!important; height:100%!import
 .wk-link .wk-mini{width:26px; height:26px; border-radius:8px; border-width:1.5px!important;}
 .wk-link .wk-name{font-weight:800;}
 .wk-link .wk-st.done{padding:1px 6px; font-size:.66rem;}
+
+/* Win screen: the report-card nudge (js/workshop-games.js adds it above the
+   links to the other games). Pips fill with each game played today. */
+.wk-nudge{display:flex; align-items:center; gap:10px; margin:0 0 10px; padding:10px 10px 10px 12px; text-align:left;
+  background:var(--card); border:2px solid var(--rule); border-radius:12px; box-shadow:2px 2px 0 var(--shadow-c);
+  color:var(--ink); text-decoration:none; transition:transform .08s ease, box-shadow .08s ease;}
+.wk-nudge:active{transform:translate(2px,2px); box-shadow:none;}
+.wk-pips{display:flex; flex-wrap:wrap; gap:4px; flex:none; max-width:64px;}
+.wk-pips i{width:12px; height:12px; box-sizing:border-box; border-radius:50%; border:2px dashed var(--ink-faint);}
+.wk-pips i.on{background:var(--m); border:2px solid var(--k-ink);}
+.wk-nudge-text{flex:1; min-width:0; font-size:.78rem; line-height:1.3; color:var(--ink-muted);}
+.wk-nudge-text b{display:block; color:var(--ink); font-size:.86rem; font-weight:800; letter-spacing:-.01em;}
+.wk-nudge-go{flex:none; display:inline-flex; align-items:center; font-family:var(--font-label); font-weight:700; font-size:.62rem;
+  letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;}
+.wk-nudge-go svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round;}
+@media (max-width:359px){ .wk-nudge-go{font-size:0;} .wk-nudge-go svg{width:20px; height:20px;} }

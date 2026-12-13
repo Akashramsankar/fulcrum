@@ -3,8 +3,16 @@
    workshop" row, the More games sheet and the win screen's links. A link is
    matched by its address, so the markup only needs the plain link. Progress is
    read from the other games' saved stats (they share this origin), the same way
-   the Ash Solves landing page does. Keep this file identical in every repo,
-   like css/workshop.css. */
+   the Wordsmithy landing page does.
+
+   It also keeps today's report card: each game calls
+   WorkshopGames.record(id, result) once, on the first win of today's puzzle,
+   and the result becomes a letter grade. Three or more games today put the
+   player on the overall leaderboard (workshop/daily/{date} in the shared
+   Firebase), and every win screen shows how close they are.
+
+   Keep this file identical in every repo (the landing page included), like
+   css/workshop.css. */
 (function () {
   "use strict";
   var DAY = 86400000;
@@ -62,7 +70,180 @@
   };
   var label = function (g, s) { return g.name + (s.solved ? ", solved today" : s.num > 0 ? ", puzzle " + s.num : ""); };
 
+  /* ---------- Today's report card ----------
+     One letter grade per game, so six different scoring systems add up.
+     The first result of the day stands, as on each game's own board. */
+  var ORDER = ["typeset", "pathword", "cascade", "fulcrum", "currents", "tumbler"];
+  var HOME = "https://akashramsankar.github.io/";
+  var URLS = { typeset: HOME + "TypeSet/", pathword: HOME + "pathword/", cascade: HOME + "Cascade/",
+               fulcrum: HOME + "fulcrum/", currents: HOME + "currents/", tumbler: HOME + "Tumbler/" };
+  var QUALIFY = 3;   // games today to make the overall leaderboard
+  // "✓": solved, but before this card existed (or the result wasn't recorded).
+  var PTS = { "A+": 100, "A": 90, "B": 80, "C": 70, "D": 60, "✓": 75 };
+  var GRADE = {
+    // Currents, Cascade, Fulcrum: score (with hints) against par
+    golf: function (d) { return d <= -1 ? "A+" : d === 0 ? "A" : d === 1 ? "B" : d === 2 ? "C" : "D"; },
+    // Typeset: 3 gold, 2 silver, 1 bronze, 0 proof
+    medal: function (m) { return m >= 3 ? "A+" : m === 2 ? "A" : m === 1 ? "B" : "C"; },
+    // Tumbler (attempts) and Pathword (marbles used), 1 to 6
+    tries: function (n) { return n <= 2 ? "A+" : n === 3 ? "A" : n === 4 ? "B" : n === 5 ? "C" : "D"; }
+  };
+  var letter = function (avg) { return avg >= 97 ? "A+" : avg >= 88 ? "A" : avg >= 78 ? "B" : avg >= 68 ? "C" : "D"; };
+  var CARD_KEY = "workshop_card", PID_KEY = "workshop_pid", NAME_KEY = "workshop_name", POSTED_KEY = "workshop_posted";
+  var raw = function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  var store = function (k, v) { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+  var todayKey = function () { return ymd(new Date()); };
+
+  function loadCard() {
+    var c = read(CARD_KEY);
+    return c && c.d === todayKey() && c.g ? c : { d: todayKey(), g: {} };
+  }
+  // result: {golf: score - par} | {medal: 0-3} | {tries: 1-6}, plus label: the game's own word for it.
+  function record(id, result) {
+    if (!GAMES[id] || !result) return;
+    var c = loadCard();
+    if (!c.g[id]) {
+      var gr = typeof result.golf === "number" ? GRADE.golf(result.golf)
+             : typeof result.medal === "number" ? GRADE.medal(result.medal)
+             : typeof result.tries === "number" ? GRADE.tries(result.tries) : "✓";
+      c.g[id] = { gr: gr, l: String(result.label || "").slice(0, 24) };
+      store(CARD_KEY, c);
+    }
+    dress();
+    // after the game's own leaderboard post, so the two don't race to load Firebase
+    setTimeout(function () { sync().catch(function () { /* retried on the next visit */ }); }, 2500);
+  }
+  function card() {
+    var c = loadCard(), rows = [], total = 0, done = 0;
+    ORDER.forEach(function (id) {
+      var g = GAMES[id], s = state(g), e = c.g[id];
+      if (!e && s.solved) e = { gr: "✓", l: "Solved" };
+      if (e) { done++; total += PTS[e.gr] || PTS["✓"]; }
+      rows.push({ id: id, name: g.name, color: g.color, mark: g.mark, url: URLS[id], num: s.num,
+                  done: !!e, grade: e ? e.gr : "", label: e ? e.l : "" });
+    });
+    return { date: c.d, rows: rows, done: done, total: total, need: Math.max(0, QUALIFY - done),
+             qualified: done >= QUALIFY, grade: done ? letter(total / done) : "" };
+  }
+
+  /* ---------- The overall leaderboard ----------
+     workshop/daily/{YYYY-MM-DD}/{playerId}: {n, t: points, k: games, g: {game: grade}, at}.
+     Unlike the per-game boards the entry grows through the day, as more games are played. */
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyD5C8uPGGb_jMuA0ceP5VlWChMV-Ggfles",
+    authDomain: "tumbler-51e42.firebaseapp.com",
+    databaseURL: "https://tumbler-51e42-default-rtdb.asia-southeast1.firebasedatabase.app/",
+    projectId: "tumbler-51e42",
+    appId: "1:907072959576:web:641facf27c204c7bb8862d"
+  };
+  var SDK = "https://www.gstatic.com/firebasejs/10.7.1/", TIMEOUT = 8000;
+  var cleanName = function (s) { return String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 16); };
+  function pid() {
+    var id = raw(PID_KEY);
+    if (!/^[a-z0-9]{12,}$/.test(id)) {
+      id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return (b % 36).toString(36); }).join("");
+      store(PID_KEY, id);
+    }
+    return id;
+  }
+  // The name the player already gave one of the games, until they pick one here.
+  function getName() {
+    var keys = [NAME_KEY, "typeset_name", "currents_name", "cascade_name", "fulcrum_name", "pathword_name", "tumblerNick"];
+    for (var i = 0; i < keys.length; i++) { var n = cleanName(raw(keys[i])); if (n) return n; }
+    return "";
+  }
+  function setName(n) { n = cleanName(n); if (n) store(NAME_KEY, n); return n; }
+
+  var withTimeout = function (p, ms) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, ms); })]); };
+  var addScript = function (src) {
+    return new Promise(function (res, rej) { var el = document.createElement("script"); el.src = src; el.onload = res; el.onerror = rej; document.head.appendChild(el); });
+  };
+  var waitFor = function (test) {
+    return new Promise(function (res, rej) {
+      var t0 = Date.now();
+      (function poll() { if (test()) return res(); if (Date.now() - t0 > TIMEOUT) return rej(new Error("timeout")); setTimeout(poll, 100); })();
+    });
+  };
+  // Reuse the game's Firebase when it has one (or is loading one); otherwise load it.
+  var dbPromise = null;
+  function db() {
+    if (!dbPromise) {
+      var appReady = function () { return !!(window.firebase && firebase.initializeApp); };
+      var dbReady = function () { return !!(window.firebase && typeof firebase.database === "function"); };
+      var loading = function (part) { return !!document.querySelector('script[src*="firebase-' + part + '-compat"]'); };
+      dbPromise = (appReady() ? Promise.resolve() : loading("app") ? waitFor(appReady) : addScript(SDK + "firebase-app-compat.js"))
+        .then(function () { return dbReady() ? null : loading("database") ? waitFor(dbReady) : addScript(SDK + "firebase-database-compat.js"); })
+        .then(function () { return (firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG)).database(); })
+        .catch(function (e) { dbPromise = null; throw e; });
+    }
+    return withTimeout(dbPromise, TIMEOUT);
+  }
+  // Post (or grow) today's entry once the player qualifies and has a name. Resolves true when on the board.
+  function sync() {
+    var c = card(), n = getName();
+    if (!c.qualified || !n) return Promise.resolve(false);
+    var g = {};
+    c.rows.forEach(function (r) { if (r.done) g[r.id] = r.grade; });
+    var entry = { n: n, t: c.total, k: c.done, g: g };
+    var sig = c.date + "|" + pid() + "|" + JSON.stringify(entry);
+    if (raw(POSTED_KEY) === sig) return Promise.resolve(true);
+    return db().then(function (d) {
+      var ref = d.ref("workshop/daily/" + c.date + "/" + pid());
+      // `at` is when they first made the board: it settles ties, so it never moves
+      return withTimeout(ref.transaction(function (cur) { entry.at = (cur && cur.at) || Date.now(); return entry; }), TIMEOUT);
+    }).then(function () { store(POSTED_KEY, sig); dress(); return true; });
+  }
+  function fetchBoard(date) {
+    return db().then(function (d) {
+      return withTimeout(d.ref("workshop/daily/" + (date || todayKey())).once("value"), TIMEOUT);
+    }).then(function (snap) {
+      var rows = [];
+      snap.forEach(function (ch) {
+        var v = ch.val() || {}, g = {}, t = 0, k = 0;
+        // recount from the grades, so a hand-edited total can't jump the queue
+        ORDER.forEach(function (id) { var gr = v.g && v.g[id]; if (PTS[gr]) { g[id] = gr; t += PTS[gr]; k++; } });
+        if (k < QUALIFY) return;
+        rows.push({ pid: ch.key, n: cleanName(v.n) || "Anonymous", t: t, k: k, g: g, at: +v.at || 0,
+                    grade: letter(t / k) });
+      });
+      rows.sort(function (a, b) { return b.t - a.t || b.k - a.k || a.at - b.at; });
+      // equal points and games share a rank (1, 2, 2, 4); `at` only orders the display
+      rows.forEach(function (r, i) { var q = rows[i - 1]; r.rank = q && q.t === r.t && q.k === r.k ? q.rank : i + 1; });
+      return rows;
+    });
+  }
+
+  /* Win screen nudge: how far today's card is from the overall leaderboard. */
+  function nudgeHTML() {
+    var c = card(), done = c.rows.filter(function (r) { return r.done; });
+    var slots = Math.max(QUALIFY, done.length), pips = "";
+    for (var i = 0; i < slots; i++) pips += done[i] ? '<i class="on" style="--m:' + done[i].color + '"></i>' : "<i></i>";
+    var head, sub;
+    if (!c.qualified) {
+      head = c.done + " of " + QUALIFY + " today";
+      sub = "Play " + c.need + " more to make today’s overall leaderboard.";
+    } else if (getName()) {
+      head = "You’re on today’s overall leaderboard";
+      sub = c.done + " puzzles · grade " + c.grade + " · " + c.total + " pts" + (c.done < ORDER.length ? ". Each one adds points." : "");
+    } else {
+      head = "You made today’s overall leaderboard";
+      sub = "Add your name to take your spot.";
+    }
+    return '<span class="wk-pips" aria-hidden="true">' + pips + '</span><span class="wk-nudge-text"><b>' + head + "</b>" + sub +
+      '</span><span class="wk-nudge-go">Report card<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>';
+  }
+
   function dress() {
+    // Win screen: the report-card nudge above the links to the other games.
+    document.querySelectorAll(".win-more-games").forEach(function (box) {
+      var el = box.querySelector(".wk-nudge");
+      if (!el) {
+        el = document.createElement("a");
+        el.className = "wk-nudge"; el.href = HOME + "#report"; el.target = "_blank"; el.rel = "noopener";
+        box.insertBefore(el, box.querySelector(".week-card, .win-more-games-row"));
+      }
+      el.innerHTML = nudgeHTML();
+    });
     // Today page: one small card per game, in the space the letter marks had.
     document.querySelectorAll("a.more-game").forEach(function (a) {
       var g = find(a.href); if (!g) return;
@@ -100,5 +281,9 @@
   // Back from another game's tab: show what was solved there.
   document.addEventListener("visibilitychange", function () { if (!document.hidden) dress(); });
   window.addEventListener("pageshow", dress);
-  window.WorkshopGames = { refresh: dress };
+  window.WorkshopGames = {
+    refresh: dress, record: record, card: card, sync: sync, fetchBoard: fetchBoard,
+    getName: getName, setName: setName, pid: pid, games: GAMES, order: ORDER, urls: URLS,
+    qualify: QUALIFY, points: PTS, today: todayKey, ymd: ymd
+  };
 })();
