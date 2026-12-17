@@ -75,6 +75,22 @@
     <span class="k-timer" aria-label="Time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span id="clock">0:00</span></span>
   </header>
 
+  <div class="new-game-banner" id="newGameBanner">
+    <a class="ngb-link" href="https://akashramsankar.github.io/tether/" target="_blank" rel="noopener">
+      <span class="ngb-tag">New</span>
+      <span class="ngb-text">Try <b>Tether</b>, our new daily logic puzzle</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>
+    </a>
+    <button class="ngb-close" type="button" aria-label="Dismiss Tether banner" title="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <script>
+    (function(){
+      var b=document.getElementById('newGameBanner'), K='tether_banner_dismissed';
+      try{ if(localStorage.getItem(K)) b.hidden=true; }catch(e){}
+      b.querySelector('.ngb-close').addEventListener('click',function(){ b.hidden=true; try{localStorage.setItem(K,'1');}catch(e){} });
+    })();
+  </script>
+
   <div class="card">
     <div class="clue-head">
       <span class="clue-label" id="wordLabel">Your word</span>
@@ -233,6 +249,14 @@
           </span>
           <svg class="game-card-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>
         </a>
+        <a class="game-card" href="https://akashramsankar.github.io/tether/" target="_blank" rel="noopener">
+          <span class="game-card-mark"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="3"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><path d="M9 6h6M9 8h6M6 10v6"/><circle cx="6" cy="19" r="3"/></svg></span>
+          <span class="game-card-body">
+            <span class="game-card-title">Tether</span>
+            <span class="game-card-desc">Join the numbered nodes with straight tethers into one network. Warm and cool colours decide which pairs can link.</span>
+          </span>
+          <svg class="game-card-arrow" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>
+        </a>
         <button class="secondary" data-close>Close</button>
       </div>
     </div>
@@ -314,6 +338,7 @@
             <a class="win-game-link" href="https://akashramsankar.github.io/TypeSet/" target="_blank" rel="noopener">Typeset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></a>
             <a class="win-game-link" href="https://akashramsankar.github.io/pathword/" target="_blank" rel="noopener">Pathword<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></a>
             <a class="win-game-link" href="https://akashramsankar.github.io/Cascade/" target="_blank" rel="noopener">Cascade<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></a>
+            <a class="win-game-link" href="https://akashramsankar.github.io/tether/" target="_blank" rel="noopener">Tether<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></a>
           </div>
         </div>
         <div class="share" id="share"></div>
@@ -429,6 +454,7 @@
           <a class="more-game" href="https://akashramsankar.github.io/currents/" target="_blank" rel="noopener"><span class="more-mark" style="--m:#6E9BFF">C</span>Currents</a>
           <a class="more-game" href="https://akashramsankar.github.io/Tumbler/" target="_blank" rel="noopener"><span class="more-mark" style="--m:#FF7AB6">T</span>Tumbler</a>
           <a class="more-game" href="https://akashramsankar.github.io/Cascade/" target="_blank" rel="noopener"><span class="more-mark" style="--m:#2EC4B6">C</span>Cascade</a>
+          <a class="more-game" href="https://akashramsankar.github.io/tether/" target="_blank" rel="noopener"><span class="more-mark" style="--m:#FF9A52">T</span>Tether</a>
           <a class="more-game" href="https://akashramsankar.github.io/pathword/" target="_blank" rel="noopener"><span class="more-mark" style="--m:#A78BFA">P</span>Pathword</a>
         </div>
       </div>
