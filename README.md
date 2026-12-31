@@ -31,11 +31,13 @@ URL parameters for testing:
 - Net torque = right − left. Anchors are fixed. Win at −1, 0 or +1, checked after every word.
 - **Words are 3–5 letters**, must be in the dictionary, and can't repeat. Each tile is used once and the rack never refills. A word that isn't accepted costs nothing.
 - Undo is unlimited and free. Reset restores the start, and Undo brings it back.
-- Grades: at par **Gold**, par + 1 **Solved**, under par **Exceptional** (shouldn't happen: par is proven). A day you play but don't balance counts as a **Miss**.
-- A miss state appears when you're out of moves or no word can be formed. Undo still works.
+- **Moves = words on the beam + hint taps.** It's the one score: on the board, the win card, the share text and the leaderboard. Undoing a word takes its move back; hints stay counted.
+- **Par is the fewest moves plus 3** (`PAR_SLACK` in `js/app.js`), as in Tether. `par` in the engine and the bank is the exact minimum, and the rest of this file uses it that way.
+- Grades: **Ace** for the minimum, **Gold** at par or under, **Solved** over par. A day you play but don't balance counts as a **Miss**.
+- A miss state appears when you've placed the maximum number of words or no word can be formed. Undo still works.
 - New puzzle at each player's **local midnight**. Puzzle #1 is **24 Nov 2026** (`EPOCH` in `js/app.js`).
 
-| | Par | Rack | Move cap | Quality gate |
+| | Minimum (`par` in the engine) | Rack | Word cap | Quality gate |
 | --- | --- | --- | --- | --- |
 | Easy (Mon, Tue) | 3 | 12 | 4 | 40+ openings keep par in reach |
 | Medium (Wed, Thu, Sat) | 3 | 15 | 4 | 10–150 openings keep par; ≥25% of tempting openings miss it |
@@ -78,15 +80,15 @@ One versioned list (`DICT_VERSION`) serves both generation and play: ENABLE word
   - *Torque*: WAVE on notch 4 vs SEA on notch 2.
   - *Spend heavy letters wisely*: JOKE strands the rack; Undo; JOB + KIT balances.
 - **Walkthrough**: on first visit, a practice beam with a coach card (JAR, then HOW, on the right). It never touches the clock, saves, stats or the leaderboard.
-- **Hint**: in Fulcrum the hard part is knowing whether earlier words already cost you par, so hints start with your position, not an answer. Each step adds 1 to the leaderboard score, and the button label says what the next tap gives.
+- **Hint**: in Fulcrum the hard part is knowing whether earlier words already cost you par, so hints start with your position, not an answer. Each step counts as a move, and the button label says what the next tap gives.
   - *Nothing built*, a ladder that resets after every placed or undone word:
-    1. **Check**: par still in reach (and how many words to go)? If not, how many words to undo. The Undo button glows.
+    1. **Check**: on track for the fewest words (and how many to go)? If not, how many words to undo. The Undo button glows.
     2. **Nudge**: arm, notch and word length, with the heavy letter glowing.
     3. **Reveal**: the word, filled in with its arm chosen, ready to place.
-  - *Word built*: Hint judges that move before you commit, on your chosen arm or on both: keeps par, par lost, dead end, or balances it. A word that isn't playable is reported free; re-checking the same move is free.
+  - *Word built*: Hint judges that move before you commit, on your chosen arm or on both: on track, takes an extra word, dead end, or balances it. A word that isn't playable is reported free; re-checking the same move is free.
   - Engine: `assess()`, `judgeMove()` and `hint()` in `js/engine.js`, covered by `test-engine.mjs`.
-- **Daily leaderboard**: same flow as Typeset and Cascade (trophy button, Today/Yesterday tabs, a name card on first win). Stored in the shared Firebase under `fulcrum/daily/{day}/{playerId}`. Score = words + hint taps; ties go to the faster solve. Only the first win on today's beam posts. If the database has per-game security rules, `fulcrum/` needs the same rules as `cascade/`.
-- **Share** (spec §15): `FULCRUM #004 / ⚖️ Gold / Words: 3 / Par: 3 / Balance: 0 / 🟦🟦🟦`, where 🟦 is left and 🟧 is right.
+- **Daily leaderboard**: same flow as Typeset and Cascade (trophy button, Today/Yesterday tabs, a name card on first win). Stored in the shared Firebase under `fulcrum/daily/{day}/{playerId}`. Score = moves (words + hint taps); ties go to the faster solve. Only the first win on today's beam posts. If the database has per-game security rules, `fulcrum/` needs the same rules as `cascade/`.
+- **Share** (spec §15): `FULCRUM #004 / ⚖️ Ace / Moves: 3 / Par: 6 / Balance: 0 / 🟦🟦🟦`, where 🟦 is left and 🟧 is right.
 
 ## Files
 

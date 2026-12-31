@@ -43,6 +43,10 @@
 
   /* ---------------- State ---------------- */
   let activeDay = 0;
+  // Par is the fewest moves plus room for 3 more, as in Tether. puzzle.par (the bank's, which the
+  // engine and hints use) is the exact minimum; anything shown or graded goes through parOf.
+  const PAR_SLACK = 3;
+  const parOf = (p) => p.par + PAR_SLACK;
   let puzzle = null; // { day, dateKey, rack, anchors, start, par, maxMoves, difficulty, stars, line }
   let game = null; // { placed: [{word, side, tiles}], history, hints, won, time }
   let sel = []; // rack indices of the word being built, in order
@@ -95,14 +99,17 @@
   const spentSet = () => new Set(game.placed.flatMap((m) => m.tiles));
   const rackLeft = () => { const s = spentSet(); return [...puzzle.rack].filter((_, i) => !s.has(i)).join(''); };
   const usedWords = () => new Set(game.placed.map((m) => m.word));
-  const movesLeft = () => puzzle.maxMoves - game.placed.length;
+  const wordsLeft = () => puzzle.maxMoves - game.placed.length; // the beam's word limit; hints don't use it up
+  // One score everywhere: each word on the beam is a move, and so is each hint.
+  const movesOf = (g) => g.placed.length + (g.hints || 0);
+  const over = () => movesOf(game) - parOf(puzzle); // 0 = on par, -PAR_SLACK = the minimum
   const selWord = () => sel.map((i) => puzzle.rack[i]).join('');
   const fmtNet = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 
   /* ---------------- Stats & streaks ----------------
      Currents' schema plus `solved`, so win % and Miss (played − solved) come for free.
      A day counts as played once a word is placed on today's beam. */
-  const GRADE_KEYS = [['exceptional', 'Exceptional'], ['gold', 'Gold'], ['solved', 'Solved'], ['miss', 'Miss']];
+  const GRADE_KEYS = [['ace', 'Ace'], ['gold', 'Gold'], ['solved', 'Solved'], ['miss', 'Miss']];
   function loadStats() {
     const s = readJSON(STATS_KEY, {});
     for (const k of ['played', 'solved', 'currentStreak', 'maxStreak']) if (typeof s[k] !== 'number') s[k] = 0;
@@ -113,10 +120,11 @@
     return s;
   }
   const streakNow = (s) => (s.lastWonDay >= dayNumber() - 1 ? s.currentStreak : 0);
-  const gradeKey = (diff) => (diff < 0 ? 'exceptional' : diff === 0 ? 'gold' : 'solved');
+  // Ace is the fewest moves possible, Gold is par or under.
+  const gradeKey = (diff) => (diff <= -PAR_SLACK ? 'ace' : diff <= 0 ? 'gold' : 'solved');
   function gradeFor(diff) {
-    if (diff < 0) return ['EXCEPTIONAL', 'var(--jump)'];
-    if (diff === 0) return ['GOLD', 'var(--color-close)'];
+    if (diff <= -PAR_SLACK) return ['ACE', 'var(--jump)'];
+    if (diff <= 0) return ['GOLD', 'var(--color-close)'];
     return ['SOLVED', 'var(--accent)'];
   }
   function markPlayed() {
@@ -147,11 +155,10 @@
     $(prefix + 'Max').textContent = s.maxStreak;
     if ($(prefix + 'Win')) $(prefix + 'Win').textContent = s.played ? Math.round((s.solved / s.played) * 100) : 0;
     const dist = { ...s.dist, miss: Math.max(0, s.played - s.solved - (s.lastPlayedDay === dayNumber() && s.lastWonDay !== dayNumber() ? 1 : 0)) };
-    const keys = GRADE_KEYS.filter(([k]) => k !== 'exceptional' || dist[k] > 0); // under par shouldn't happen: par is proven
-    const max = Math.max(1, ...keys.map(([k]) => dist[k] || 0));
+    const max = Math.max(1, ...GRADE_KEYS.map(([k]) => dist[k] || 0));
     $(prefix + 'Dist').innerHTML = s.played === 0
       ? '<div class="sempty">Balance today\'s beam to start your distribution.</div>'
-      : keys.map(([k, l]) => {
+      : GRADE_KEYS.map(([k, l]) => {
         const n = dist[k] || 0;
         const w = Math.max(10, (n / max) * 100);
         return `<div class="gd${k === curKey ? ' cur' : ''}"><span class="gl">${l}</span><div class="gb" style="width:${w}%">${n}</div></div>`;
@@ -347,22 +354,22 @@
 
   function renderHud() {
     const n = net();
-    $('moves').textContent = `${game.placed.length}/${puzzle.maxMoves}`;
-    $('par').textContent = puzzle.par;
+    $('moves').textContent = movesOf(game);
+    $('par').textContent = parOf(puzzle);
     $('net').textContent = fmtNet(n);
     $('net').parentElement.classList.toggle('ok', E.isBalanced(n));
-    $('moves').parentElement.classList.toggle('over', game.placed.length > puzzle.par);
+    $('moves').parentElement.classList.toggle('over', over() > 0);
     const word = selWord();
     const done = game.won;
     $('undoBtn').disabled = busy || tutorialMode || done || !game.history.length;
     $('resetBtn').disabled = busy || tutorialMode || done || (!game.placed.length && !game.history.length);
     $('hintBtn').disabled = busy || tutorialMode || done;
     $('hintBtn').querySelector('span').textContent = done ? 'Hint' : hintLabel();
-    $('hintBtn').title = game.hints ? `Hints used: ${game.hints} (each adds 1 to your leaderboard score)` : 'Each hint adds 1 to your leaderboard score';
-    $('armL').disabled = $('armR').disabled = busy || done || word.length < E.MIN_WORD || movesLeft() <= 0;
+    $('hintBtn').title = game.hints ? `Hints used: ${game.hints} (each counts as a move)` : 'Each hint counts as a move';
+    $('armL').disabled = $('armR').disabled = busy || done || word.length < E.MIN_WORD || wordsLeft() <= 0;
     $('armL').classList.toggle('on', arm === 'L');
     $('armR').classList.toggle('on', arm === 'R');
-    $('placeBtn').disabled = busy || done || word.length < E.MIN_WORD || !arm || movesLeft() <= 0;
+    $('placeBtn').disabled = busy || done || word.length < E.MIN_WORD || !arm || wordsLeft() <= 0;
     $('placeBtn').textContent = !word ? 'Place word' : word.length < E.MIN_WORD ? 'Words need 3 to 5 letters' : !arm ? 'Pick an arm' : `Place ${word} ${arm === 'L' ? 'left' : 'right'}`;
     renderClock();
   }
@@ -477,7 +484,7 @@
     if (word.length < E.MIN_WORD) { reject('Words need at least 3 letters'); return; }
     if (!arm) { showMessage('Tap Place left or Place right', 'gd'); return; }
     if (tutorialMode && !tutAccepts(word, arm)) { reject(tutRejectText()); return; }
-    const why = E.checkWord(word, rackLeft(), game.placed, movesLeft());
+    const why = E.checkWord(word, rackLeft(), game.placed, wordsLeft());
     if (why) { reject(why); return; } // an invalid word costs nothing (spec §7)
 
     busy = true;
@@ -500,7 +507,7 @@
       pauseClock();
       game.won = true;
       if (!tutorialMode) {
-        recordWin(game.placed.length - puzzle.par);
+        recordWin(over());
         lbRecordFirstWin();
       }
     }
@@ -527,7 +534,7 @@
   function checkStuck() {
     const box = $('stuck');
     if (game.won || tutorialMode) { box.hidden = true; return; }
-    if (movesLeft() <= 0) box.textContent = 'Out of moves and still tipped. Undo a word or reset to try again.';
+    if (wordsLeft() <= 0) box.textContent = `That's all ${puzzle.maxMoves} words and the beam is still tipped. Undo a word or reset to try again.`;
     else if (!E.hasAnyWord(rackLeft(), usedWords())) box.textContent = 'No words left in the rack. Undo a word or reset.';
     else { box.hidden = true; return; }
     box.hidden = false;
@@ -551,7 +558,7 @@
   }
   function resetBoard() {
     if (busy || tutorialMode) return;
-    if (game.won) { // "Try for fewer words" after a finish: a clean replay
+    if (game.won) { // "Try for fewer moves" after a finish: a clean replay
       closeModal($('winModal'));
       game = freshGame();
       sel = [];
@@ -568,10 +575,10 @@
 
   /* ---------------- Hint ----------------
      Fulcrum's hard part is knowing whether earlier words have already cost you
-     par, so hints start with your position, not an answer.
+     the shortest finish, so hints start with your position, not an answer.
      With a word built, Hint checks that move before you commit (each distinct
      move checked costs 1). With nothing built, Hint climbs a ladder, 1 per step:
-       1. Check  — on track for par? If not, how many words to undo
+       1. Check  — on track for the fewest words? If not, how many words to undo
        2. Nudge  — arm, notch and length, with the heavy letter glowing
        3. Reveal — the word, filled in with its arm, ready to place
      The ladder resets after every placed or undone word. */
@@ -650,9 +657,9 @@
     charge();
     const say = ([s, v]) => {
       const where = arm ? `${word} on the ${sideName(s)}` : `${sideName(s)[0].toUpperCase()}${sideName(s).slice(1)}`;
-      if (v.wins) return `${where}: <b>balances it</b>${v.status === 'par' ? ' at par' : ''}!`;
-      if (v.status === 'par') return `${where}: ✓ par still in reach (${plural(v.remaining, 'word')} after)`;
-      if (v.status === 'cap') return `${where}: balanceable, but par is gone`;
+      if (v.wins) return `${where}: <b>balances it</b>!`;
+      if (v.status === 'par') return `${where}: ✓ on track (${plural(v.remaining, 'word')} after)`;
+      if (v.status === 'cap') return `${where}: can still balance, but takes an extra word`;
       return `${where}: ✗ dead end`;
     };
     showMessage(verdicts.map(say).join(' · '), 'gd');
@@ -667,19 +674,19 @@
     // 1. Check: where you stand
     if (hintLevel === 1) {
       if (st.status === 'par') {
-        showHintText(`On track: par is still in reach, ${plural(st.remaining, 'word')} to go.`);
+        showHintText(`On track: ${plural(st.remaining, 'more word')} can balance it.`);
       } else if (st.status === 'cap') {
-        showHintText(`Par is out of reach, but you can still balance in ${plural(st.remaining, 'word')}. ` +
-          `Undo ${plural(st.undoToPar, 'word')} to get back on par.`);
+        showHintText(`You can still balance in ${plural(st.remaining, 'more word')}, one over the fewest. ` +
+          `Undo ${plural(st.undoToPar, 'word')} for the shortest finish.`);
         $('undoBtn').classList.add('hint-lane');
       } else {
         showHintText(`No way to balance from here. Undo ${plural(st.undoToLive, 'word')}` +
-          (st.undoToPar > st.undoToLive ? `, or ${st.undoToPar} to get back on par.` : ' to get back on par.'));
+          (st.undoToPar > st.undoToLive ? `, or ${st.undoToPar} for the shortest finish.` : ' to get back on track.'));
         $('undoBtn').classList.add('hint-lane');
       }
       return;
     }
-    // 2–3 follow the shortest finish from here (par if it's still possible).
+    // 2–3 follow the shortest finish from here (the fewest words if still possible).
     if (!hintData.move) hintData.move = E.hint(puzzle, game.placed);
     const h = hintData.move;
     if (!h) { showHintText('No way to balance from here. Try Undo.'); return; }
@@ -705,11 +712,11 @@
   /* ---------------- Win modal (spec §11, §15) ---------------- */
   function shareText() {
     const n = net();
-    const [g] = gradeFor(game.placed.length - puzzle.par);
+    const [g] = gradeFor(over());
     const hints = game.hints > 0 ? ` · 💡${game.hints}` : '';
     const squares = game.placed.map((m) => (m.side === 'L' ? '🟦' : '🟧')).join('');
     const label = g.charAt(0) + g.slice(1).toLowerCase();
-    return `FULCRUM #${String(activeDay + 1).padStart(3, '0')}\n⚖️ ${label}\nWords: ${game.placed.length} / Par: ${puzzle.par}${hints}\nBalance: ${n > 0 ? `+${n}` : n}\n${squares}`;
+    return `FULCRUM #${String(activeDay + 1).padStart(3, '0')}\n⚖️ ${label}\nMoves: ${movesOf(game)} / Par: ${parOf(puzzle)}${hints}\nBalance: ${n > 0 ? `+${n}` : n}\n${squares}`;
   }
 
   let countdownTimer;
@@ -721,24 +728,23 @@
   }
 
   function showWin() {
-    const diff = game.placed.length - puzzle.par;
+    const diff = over();
+    const moves = movesOf(game);
     const n = net();
     const [g] = gradeFor(diff);
     $('grade').textContent = g;
     $('winTitle').textContent = n === 0 ? 'Perfect balance' : 'Balanced';
-    $('winMoves').textContent = `${game.placed.length} word${game.placed.length > 1 ? 's' : ''}`;
-    const L = game.placed.filter((m) => m.side === 'L').length;
-    const R = game.placed.length - L;
+    $('winMoves').textContent = plural(moves, 'move');
     $('breakdown').innerHTML =
-      `Par ${puzzle.par} · final balance <b>${fmtNet(n)}</b> · ${L} left, ${R} right<br>` +
-      (diff < 0 ? 'Under par! That beats the solver. Please tell us how.' :
-        diff === 0 ? 'Right on par: the shortest line there is.' :
-          'One over par. Still a balanced beam.');
+      `Par ${parOf(puzzle)} · ${plural(game.placed.length, 'word')}${game.hints ? ` + ${plural(game.hints, 'hint')}` : ''} · final balance <b>${fmtNet(n)}</b><br>` +
+      (diff <= -PAR_SLACK ? 'The fewest moves possible.' :
+        diff < 0 ? `${-diff} under par.` :
+          diff === 0 ? 'Right on par.' : `${diff} over par. Still a balanced beam.`);
     $('trail').innerHTML = game.placed.map((m) =>
       `<span class="${m.side === 'L' ? 'l' : 'r'}">${m.side === 'L' ? '◀ ' : ''}${m.word}${m.side === 'R' ? ' ▶' : ''}</span>`).join('');
     renderStats('st', loadStats(), activeDay === dayNumber() ? gradeKey(diff) : null);
     $('share').textContent = shareText();
-    $('retryBtn').hidden = diff <= 0;
+    $('retryBtn').hidden = diff <= -PAR_SLACK;
     lbAfterWin();
     $('countdown').textContent = nextBoardIn();
     clearInterval(countdownTimer);
@@ -770,7 +776,7 @@
   /* ---------------- Daily leaderboard (as in Typeset and Cascade) ----------------
      One public board per day, stored in the workshop's Firebase under
      fulcrum/daily/{day}/{playerId}. Only the first win on today's puzzle posts
-     (replays and archive solves never do). Score = words + hint taps, lower is
+     (replays and archive solves never do). Score = moves (words + hint taps), lower is
      better; ties go to the faster solve. */
   const FIREBASE_CONFIG = {
     apiKey: 'AIzaSyD5C8uPGGb_jMuA0ceP5VlWChMV-Ggfles',
@@ -881,7 +887,7 @@
       t.setAttribute('aria-selected', on);
     });
     const p = day === activeDay && !tutorialMode ? puzzle : puzzleForDay(day);
-    $('lbSub').innerHTML = `Beam #${day + 1} · ${fmtDate(day, { month: 'short', day: 'numeric' })} · <span class="stars">${'★'.repeat(p.stars)}</span> · Par ${p.par}<br>Ranked by score (words + hints), then time`;
+    $('lbSub').innerHTML = `Beam #${day + 1} · ${fmtDate(day, { month: 'short', day: 'numeric' })} · <span class="stars">${'★'.repeat(p.stars)}</span> · Par ${parOf(p)}<br>Ranked by moves (words + hints), then time`;
     list.innerHTML = '<div class="lb-empty">Loading…</div>';
     renderLbYou(day);
     openModal($('lbModal'));
@@ -899,13 +905,13 @@
       list.innerHTML = '<div class="lb-empty">Couldn\'t reach the leaderboard. Check your connection and try again.</div>';
     }
   }
-  // The first win on today's board is the one that counts, even if the player replays for fewer words.
+  // The first win on today's board is the one that counts, even if the player replays for fewer moves.
   function lbRecordFirstWin() {
     const day = dayNumber();
     if (activeDay !== day || lbEntryFor(day)) return;
-    writeJSON(LB_ENTRY_KEY, { day, entry: { s: game.placed.length + game.hints, mv: game.placed.length, h: game.hints, t: Math.round(game.time / 1000), b: net() } });
+    writeJSON(LB_ENTRY_KEY, { day, entry: { s: movesOf(game), mv: game.placed.length, h: game.hints, t: Math.round(game.time / 1000), b: net() } });
     // today's report card grades the same score the leaderboard ranks (hints count)
-    const d = game.placed.length + game.hints - puzzle.par;
+    const d = over();
     if (window.WorkshopGames) WorkshopGames.record('fulcrum', { golf: d, label: gradeFor(d)[0] });
   }
   function lbEntryFor(day) {
@@ -965,7 +971,7 @@
     const join = mode === 'join';
     $('nameTitle').textContent = join ? 'Sign your beam' : 'Change your name';
     $('nameText').textContent = join
-      ? "Pick a name to post today's result. Everyone who balances today's beam is ranked by score (words + hints), then time."
+      ? "Pick a name to post today's result. Everyone who balances today's beam is ranked by moves (words + hints), then time."
       : 'This is the name other players see next to your result.';
     $('nameSave').textContent = join ? 'Post to leaderboard' : 'Save name';
     $('nameSkip').textContent = join ? 'Not now' : 'Cancel';
@@ -1294,7 +1300,7 @@
   }
   function tutFinish() {
     coach('Balanced 🎉',
-      'That\'s Fulcrum. Each day brings a new rack and a <b>par</b>: the fewest words that can level the beam. Heavy letters give leverage but only count once per word, so think a move ahead. <b>Undo</b> is free.',
+      'That\'s Fulcrum. Each day brings a new rack and a <b>par</b>: the fewest moves that can level the beam, plus 3 to spare. Each word is a move, and so is each hint. Heavy letters give leverage but only count once per word, so think a move ahead. <b>Undo</b> is free.',
       { next: 'Play today\'s puzzle', skip: false });
     tutScroll();
   }
@@ -1364,7 +1370,7 @@
     activeDay = day;
     puzzle = puzzleForDay(day);
     if (new URLSearchParams(location.search).has('debug')) {
-      console.info(`Fulcrum #${day + 1} (${puzzle.dateKey}, ${puzzle.difficulty}) par ${puzzle.par}, start ${puzzle.start}:`,
+      console.info(`Fulcrum #${day + 1} (${puzzle.dateKey}, ${puzzle.difficulty}) par ${parOf(puzzle)}, fewest ${puzzle.par}, start ${puzzle.start}:`,
         puzzle.line.map((m) => `${m.word}${m.side}`).join(' → '));
     }
     const saved = loadState(day);
@@ -1381,9 +1387,9 @@
   const ICON_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   const ICON_FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5 1 1 1.5 2 1.5 3 1-1.5 1.5-4.5 1.5-7.5z"/></svg>';
-  const DAY_GRADE = { exceptional: 'Ace', gold: 'Gold', solved: 'Solved' };
+  const DAY_GRADE = { ace: 'Ace', gold: 'Gold', solved: 'Solved' };
   function dayGrade(day, save) {
-    try { return DAY_GRADE[gradeKey(save.placed.length - puzzleForDay(day).par)]; } catch (e) { return 'Solved'; }
+    try { return DAY_GRADE[gradeKey(movesOf(save) - parOf(puzzleForDay(day)))]; } catch (e) { return 'Solved'; }
   }
   function renderDays() {
     const today = dayNumber();
@@ -1420,7 +1426,7 @@
     $('readyTitle').textContent = isToday ? 'Today\'s beam' : `Beam #${activeDay + 1}`;
     $('readySub').innerHTML = `${starsHTML(puzzle.stars)} ${DIFF_LABELS[puzzle.stars]}`;
     $('readyFacts').innerHTML =
-      `<span><b>Par ${puzzle.par}</b> · ${puzzle.rack.length} tiles</span>` +
+      `<span><b>Par ${parOf(puzzle)}</b> · ${puzzle.rack.length} tiles</span>` +
       `<span>Up to ${puzzle.maxMoves} words, 3–5 letters</span>` +
       '<span>Level the beam to within ±1</span>';
     $('readyText').textContent = game.won ? 'Solved. A new beam lands at midnight.'

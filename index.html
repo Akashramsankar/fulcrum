@@ -106,7 +106,7 @@
   </div>
 
   <div class="stats">
-    <div class="stat"><span class="v" id="moves">0</span><span class="l">Words</span></div>
+    <div class="stat"><span class="v" id="moves">0</span><span class="l">Moves</span></div>
     <div class="stat par"><span class="v" id="par">–</span><span class="l">Par</span></div>
     <div class="stat bal"><span class="v" id="net">0</span><span class="l">Balance</span></div>
   </div>
@@ -295,9 +295,9 @@
           <h3>Beat par</h3>
           <div class="facts">
             <div class="f"><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6"/></svg></div><div class="v"><b>3 to 5 letters</b>Any dictionary word, once per day. A word that isn't accepted costs nothing.</div></div>
-            <div class="f"><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4"/><path d="M4 5h12l-3 4 3 4H4"/></svg></div><div class="v"><b>Par</b>The fewest words that can balance today's beam, proven by the solver. Hit it for <span class="gd">Gold</span>; one more is <b style="display:inline">Solved</b>.</div></div>
-            <div class="f"><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></div><div class="v"><b>Undo is free</b>Take back any word and get its tiles back. It never counts as a move.</div></div>
-            <div class="f"><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></div><div class="v"><b>Hint</b>First checks whether par is still in reach, then nudges, then reveals a word. Built a word? Hint checks it before you place it. Each step adds 1 to your leaderboard score.</div></div>
+            <div class="f"><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4"/><path d="M4 5h12l-3 4 3 4H4"/></svg></div><div class="v"><b>Moves and par</b>Each word on the beam is a move, and so is each hint. Par is the fewest moves possible, plus 3 to spare. Finish at par or under for <span class="gd">Gold</span>, or in the fewest possible for an Ace.</div></div>
+            <div class="f"><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></div><div class="v"><b>Undo is free</b>Take back any word and get its tiles back. The move comes back too.</div></div>
+            <div class="f"><div class="k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></div><div class="v"><b>Hint</b>First checks whether you're on track, then nudges, then reveals a word. Built a word? Hint checks it before you place it. Each step counts as a move.</div></div>
           </div>
         </div>
 
@@ -347,7 +347,7 @@
           <div class="lb-msg" id="lbJoinMsg"></div>
           <button id="lbJoinOpen" class="secondary" type="button">Today's leaderboard</button>
         </div>
-        <button id="retryBtn" class="secondary" type="button">Try for fewer words</button>
+        <button id="retryBtn" class="secondary" type="button">Try for fewer moves</button>
       </div>
     </div>
   </div>
